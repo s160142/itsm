@@ -310,6 +310,42 @@ def test_unhashable_dora_fields_return_json_errors() -> None:
         assert_error(status, response, {400, 422})
 
 
+def test_kb_search_proxy_and_errors() -> None:
+    status, response = request("GET", "/kb/search")
+    assert_error(status, response, {400, 422})
+    status, response = request("GET", f"/kb/search?q={'x' * 201}")
+    assert_error(status, response, {400, 422})
+
+    status, response = request("GET", "/kb/search?q=force-error-itsmlab")
+    assert status == 502 and response["error"]["code"] == "upstream_unavailable"
+
+    for _ in range(3):
+        query = urllib.parse.urlencode({"q": "itsmlab"})
+        status, response = request("GET", f"/kb/search?{query}")
+        if status == 200:
+            assert response["query"] == "itsmlab"
+            assert isinstance(response["hits"], list) and len(response["hits"]) == 3
+            return
+        assert status == 502 and response["error"]["code"] == "upstream_unavailable"
+    raise AssertionError("kb-index returned no successful search in three attempts")
+
+
+def test_metrics_exposition() -> None:
+    request("GET", "/kb/search?q=metrics-check")
+    req = urllib.request.Request(
+        f"{BASE_URL}/metrics",
+        headers={"Accept": "text/plain;version=0.0.4"},
+    )
+    with urllib.request.urlopen(req, timeout=8) as response:
+        content_type = response.headers.get("Content-Type", "")
+        body = response.read().decode("utf-8")
+    assert content_type.startswith("text/plain")
+    assert "# TYPE http_server_request_duration_seconds histogram" in body
+    assert "http_route=\"/kb/search\"" in body
+    assert "http_request_method=\"GET\"" in body
+    assert "http_response_status_code=" in body
+
+
 TESTS = [
     ("health response", test_health),
     ("ticket defaults and ignored server fields", test_create_defaults_and_ignores_server_fields),
@@ -325,6 +361,8 @@ TESTS = [
     ("malformed test clock", test_malformed_test_clock_is_rejected),
     ("RFC 3339 lowercase markers", test_rfc3339_lowercase_markers_are_accepted),
     ("malformed DORA enum fields", test_unhashable_dora_fields_return_json_errors),
+    ("kb search proxy and errors", test_kb_search_proxy_and_errors),
+    ("Prometheus metrics exposition", test_metrics_exposition),
 ]
 
 

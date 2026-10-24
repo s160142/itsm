@@ -8,10 +8,12 @@ from typing import Any
 
 from fastapi import Body, Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .dora import calculate_dora_metrics
+from .kb import router as kb_router
+from .metrics import RequestMetricsMiddleware, metrics_response
 from .sla import (
     UTC,
     calculate_due_times,
@@ -154,6 +156,8 @@ def _transition(ticket_id: str, action: str, now: datetime) -> dict[str, Any]:
 
 initialize_database()
 app = FastAPI(title="svcdesk", docs_url=None, redoc_url=None, openapi_url=None)
+app.add_middleware(RequestMetricsMiddleware)
+app.include_router(kb_router)
 
 
 @app.exception_handler(StarletteHTTPException)
@@ -179,6 +183,11 @@ async def request_validation_exception_handler(
 @app.get("/health")
 def health(now: datetime = Depends(request_now)) -> dict[str, str]:
     return {"status": "ok", "service": "svcdesk"}
+
+
+@app.get("/metrics", include_in_schema=False)
+def metrics() -> Response:
+    return metrics_response()
 
 
 @app.post("/tickets", status_code=201)

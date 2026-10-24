@@ -4,12 +4,12 @@ lab3_first_draft:
   tool: "2026-10-10"
   ladder: [0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75, 1, 2.5, 5, 7.5, 10]
   verdict: refuted
-  evidence: {p99_seconds: TODO, bucket: [TODO, TODO], relative_width: TODO}
+  evidence: {p99_seconds: 0.1542, bucket: [0.1, 0.25], relative_width: 0.973}
 lab3_flawed_ladder:
   verdict: refuted
-  evidence: {p99_seconds: TODO, bucket: [TODO, TODO], relative_width: TODO}
+  evidence: {p99_seconds: 0.1542, bucket: [0.04, 0.5], relative_width: 2.983}
 ---
-<!-- ai-generated: 80% - initial prompt and response drafted by AI; evidence and analysis are pending measurement -->
+<!-- ai-generated: 80% - initial exchange AI-generated; measurement evidence and analysis drafted from the student's load output -->
 
 ## Prompt
 
@@ -39,12 +39,14 @@ Treat this as an example, not a finished SLO decision: choose the final objectiv
 
 ## Verdict on the draft ladder
 
-TODO: after `./itsmlab.sh load 3`, record the measured p99, containing bucket, relative width, and verdict arithmetic.
+The first `./itsmlab.sh load 3` measured p99 (q) at 0.1542 s. The default ladder places it in (0.1, 0.25], whose width is (0.25 - 0.1) / 0.1542 = 0.973 of q, so it does not resolve q under M-11. The histogram's own p99 was 0.1963 s, 27.3% above q, outside M-12's 25% tolerance. The ladder's verdict is therefore refuted.
 
 ## The draft alert rule
 
-TODO: after designing the final SLO and alerts, explain what was kept or changed from the assistant's example.
+The example's 99% objective and 14.4 burn rate were retained in `KbSearchAvailabilityFastBurn`, with its 1h and 5m windows and P1 severity. I added `KbSearchAvailabilitySlowBurn` at burn rate 6 over 6h and 30m with P2 severity. Both rules filter `/kb/search` and use the availability SLI; `promtool` tests and the checker probes are the validation for their behavior.
 
 ## Verdict on the instructor's flawed ladder
 
-TODO: after measurement, record the p99, containing bucket, relative width, and why the instructor's ladder is refuted.
+At the same measured q of 0.1542 s, the instructor's ladder places the p99 in (0.04, 0.5]. Its width is (0.5 - 0.04) / 0.1542 = 2.983 of q, so it is far above the 0.20 limit and is refuted. The `kb-index` direct p99 was 0.1526 s; the proxied q is 1.0% higher. The run returned 2,399 HTTP responses (2,391 status 200 and 8 status 502).
+
+After replacing the default buckets with the designed 20-boundary ladder, a second run measured q = 0.1601 s and the histogram's own p99 = 0.1620 s, a 1.2% difference. The bucket containing q was (0.15, 0.165], 9.4% of q wide; the designed ladder resolved q.
