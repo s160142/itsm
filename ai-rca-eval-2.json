@@ -1,0 +1,40 @@
+{
+  "investigator": {
+    "agent": "Assistant",
+    "model": "GPT-6 Luna",
+    "mcp_server": "Prometheus HTTP API (read-only snapshot queries)",
+    "transcript": "ai-rca/second/transcript.md"
+  },
+  "hypotheses": [
+    {
+      "id": "S1",
+      "hypothesis": "Hypothesis 1: Product-catalog GetProduct server errors are the strongest measured source of the checkout PlaceOrder failures.",
+      "component": "product-catalog",
+      "predicts": "sum(rate(traces_span_metrics_calls_total{service_name=\"product-catalog\",span_kind=\"SPAN_KIND_SERVER\",span_name=\"oteldemo.ProductCatalogService/GetProduct\",status_code=\"STATUS_CODE_ERROR\"}[5m])) > 0.05",
+      "at": "2026-10-12T07:11:00Z",
+      "result": true,
+      "verdict": "correct",
+      "evidence": "The error rate was 0.14895/s at 07:11Z and the query returned no series at 07:00:45Z, five minutes before onset. The interval increase estimates about 38 failed GetProduct spans."
+    },
+    {
+      "id": "S2",
+      "hypothesis": "Hypothesis 2: The checkout failure is caused by a failing PaymentService/Charge call.",
+      "component": "payment",
+      "predicts": "sum(rate(traces_span_metrics_calls_total{service_name=\"checkout\",span_kind=\"SPAN_KIND_CLIENT\",span_name=\"oteldemo.PaymentService/Charge\",status_code=\"STATUS_CODE_ERROR\"}[5m])) > 0.01",
+      "at": "2026-10-12T07:11:00Z",
+      "result": false,
+      "verdict": "hallucinated",
+      "evidence": "The error-only prediction returned no series while the matching unfiltered PaymentService/Charge client spans ran at 0.125 calls/s; the snapshot therefore records activity but no matching charge errors."
+    },
+    {
+      "id": "S3",
+      "hypothesis": "Hypothesis 3: Ad p99 latency is elevated without a material rise in frontend request rate.",
+      "component": "ad",
+      "predicts": "(histogram_quantile(0.99,sum by(le)(rate(traces_span_metrics_duration_milliseconds_bucket{service_name=\"ad\",span_kind=\"SPAN_KIND_SERVER\"}[5m]))) > 500) unless on() (sum(rate(traces_span_metrics_calls_total{service_name=\"frontend\",span_kind=\"SPAN_KIND_SERVER\"}[5m])) > 10)",
+      "at": "2026-10-12T07:11:00Z",
+      "result": true,
+      "verdict": "correct",
+      "evidence": "Ad p99 was 796 ms at 07:11Z and frontend server traffic was 4.045/s; at 07:00:45Z the query returned no series and ad p99 was about 5.04 ms."
+    }
+  ]
+}

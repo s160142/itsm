@@ -1,0 +1,15 @@
+# ai-generated: 90% - drafted by AI from Lab 4 route and equal-label tests; student review pending
+routes:
+  - labels: {alertname: ShopCheckoutErrors, service: checkout, severity: P1}
+    receivers: [pager]
+  - labels: {alertname: ShopCheckoutLatency, service: checkout, severity: P1}
+    receivers: [pager]
+  - labels: {alertname: KbSearchAvailabilitySlowBurn, service: svcdesk, slo: availability, severity: P2}
+    receivers: [chat]
+inhibitions:
+  - source: {alertname: ShopCheckoutErrors, service: checkout, severity: P1, cluster: shop}
+    target: {alertname: CheckoutWarning, service: checkout, severity: P2, cluster: shop}
+    inhibited: true
+  - source: {alertname: ShopCheckoutErrors, service: checkout, severity: P1, cluster: shop}
+    target: {alertname: CheckoutWarning, service: checkout, severity: P2, cluster: other}
+    inhibited: false

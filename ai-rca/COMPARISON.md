@@ -1,0 +1,8 @@
+<!-- ai-generated: 65% - drafted by AI from both transcripts and the Prometheus measurements -->
+# Investigator comparison
+
+The course-recorded Qwen3:4b-instruct investigator and the Zed assistant using GPT-6 Luna both connected checkout failures with `product-catalog` GetProduct errors. That agreement is supported by the snapshot: the product-catalog server error rate was about 0.149/s at 07:11Z and the query returned no series at the healthy comparison instant. Both investigators also raised PaymentService/Charge as a possible cause, but the error-only query returned no series while the matching client span was active at 0.125 calls/s. The data contradicts that payment hypothesis.
+
+The second investigator added a clearer, separately measured symptom: ad p99 rose to 796 ms while frontend traffic was only about 4.045 calls/s, not the material surge threshold in its prediction. The first transcript instead described a system-wide error/resource explanation from raw counter values; that broad cause was not established by its evidence. In particular, the counter's repeated value of 2 is not a new count of two errors each minute. The scorecard rechecks filtered rates and the baseline rather than taking the model's interpretation at face value.
+
+The measurements favor the first investigator's product-catalog hypothesis and the second investigator's ad-latency finding; they reject the payment hypothesis. Together, the symptoms make `productCatalogFailure` and `adManualGc` plausible flag identifications, but the recording does not expose flag state. The sealed fault remains the grader's ground truth, so neither model's confidence substitutes for that check.

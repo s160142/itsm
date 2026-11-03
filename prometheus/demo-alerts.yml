@@ -1,0 +1,32 @@
+# ai-generated: 90% - drafted by AI from Lab 4 rules and recording metrics; student review pending
+# Symptom alerts use server spans only; the five-minute window follows the collector's sample cadence.
+groups:
+  - name: shop-checkout-symptoms
+    rules:
+      - alert: ShopCheckoutErrors
+        expr: |
+          sum(rate(traces_span_metrics_calls_total{service_name="checkout", span_name="oteldemo.CheckoutService/PlaceOrder", span_kind="SPAN_KIND_SERVER", status_code="STATUS_CODE_ERROR"}[5m]))
+          /
+          sum(rate(traces_span_metrics_calls_total{service_name="checkout", span_name="oteldemo.CheckoutService/PlaceOrder", span_kind="SPAN_KIND_SERVER"}[5m]))
+          > 0.05
+        for: 1m
+        labels:
+          service: checkout
+          severity: P1
+        annotations:
+          summary: "Checkout PlaceOrder errors exceed 5% over five minutes."
+
+      - alert: ShopCheckoutLatency
+        expr: |
+          histogram_quantile(
+            0.99,
+            sum by (le) (
+              rate(traces_span_metrics_duration_milliseconds_bucket{service_name="checkout", span_name="oteldemo.CheckoutService/PlaceOrder", span_kind="SPAN_KIND_SERVER"}[5m])
+            )
+          ) > 2000
+        for: 1m
+        labels:
+          service: checkout
+          severity: P1
+        annotations:
+          summary: "Checkout PlaceOrder p99 latency exceeds two seconds."

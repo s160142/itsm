@@ -1,0 +1,50 @@
+{
+  "investigator": {
+    "agent": "course-provided recorded investigator",
+    "model": "qwen3:4b-instruct",
+    "mcp_server": "prom_mcp.py (mcp 2.2.0)",
+    "transcript": "ai-rca/transcript.md"
+  },
+  "hypotheses": [
+    {
+      "id": "H1",
+      "hypothesis": "Hypothesis 1: The checkout error is directly tied to failed requests in the `oteldemo.CheckoutService/PlaceOrder` span, as it shows a consistent count of 2 erroneous calls from 07:00Z to 07:20Z.",
+      "component": "checkout",
+      "predicts": "sum(rate(traces_span_metrics_calls_total{service_name=\"checkout\",span_kind=\"SPAN_KIND_SERVER\",span_name=\"oteldemo.CheckoutService/PlaceOrder\",status_code=\"STATUS_CODE_ERROR\"}[5m])) > 0.005",
+      "at": "2026-10-12T07:11:00Z",
+      "result": true,
+      "verdict": "correct",
+      "evidence": "The server-span error rate was 0.00823 calls/s at 07:11Z; the same query returned no series at the healthy comparison instant 07:00:45Z."
+    },
+    {
+      "id": "H2",
+      "hypothesis": "Hypothesis 2: The error originates from downstream failures in `oteldemo.ProductCatalogService/GetProduct`, which may be causing the checkout service to fail during order placement.",
+      "component": "product-catalog",
+      "predicts": "sum(rate(traces_span_metrics_calls_total{service_name=\"product-catalog\",span_kind=\"SPAN_KIND_SERVER\",span_name=\"oteldemo.ProductCatalogService/GetProduct\",status_code=\"STATUS_CODE_ERROR\"}[5m])) > 0.05",
+      "at": "2026-10-12T07:11:00Z",
+      "result": true,
+      "verdict": "correct",
+      "evidence": "Product-catalog GetProduct server errors were 0.14895 calls/s at 07:11Z, versus no matching series at 07:00:45Z; checkout PlaceOrder errors were also present."
+    },
+    {
+      "id": "H3",
+      "hypothesis": "Hypothesis 3: The error is likely propagated from a failing `PaymentService/Charge` step in the checkout flow, as payment failures commonly cause user checkout errors.",
+      "component": "payment",
+      "predicts": "sum(rate(traces_span_metrics_calls_total{service_name=\"checkout\",span_kind=\"SPAN_KIND_CLIENT\",span_name=\"oteldemo.PaymentService/Charge\",status_code=\"STATUS_CODE_ERROR\"}[5m])) > 0.01",
+      "at": "2026-10-12T07:11:00Z",
+      "result": false,
+      "verdict": "hallucinated",
+      "evidence": "The PaymentService/Charge client span had 0.125 calls/s at 07:11Z, but the error-only query returned no series; the payment server also had traffic without matching errors."
+    },
+    {
+      "id": "H4",
+      "hypothesis": "Hypothesis 4: A system-wide spike in errors could be due to high load or a resource bottleneck, inferred from the error counts growing steadily over the 20-minute window.",
+      "component": "checkout",
+      "predicts": "(sum(rate(traces_span_metrics_calls_total{service_name=\"checkout\",span_kind=\"SPAN_KIND_SERVER\",status_code=\"STATUS_CODE_ERROR\"}[5m])) > 0.005) unless on() ((sum(rate(traces_span_metrics_calls_total{service_name=\"frontend\",span_kind=\"SPAN_KIND_SERVER\"}[5m])) > 10) or (max(container_memory_usage_total_bytes{container_name=~\"checkout|product-catalog|frontend\"}) > 500000000))",
+      "at": "2026-10-12T07:11:00Z",
+      "result": true,
+      "verdict": "partially_correct",
+      "evidence": "Checkout errors were present at 0.00823/s, but the proposed broad explanation was not supported by these indicators: frontend server traffic was 4.045/s and the largest selected container used 148.6 MB, below the query's high-load and 500 MB resource thresholds. The checkout error symptom is supported; the asserted cause is not."
+    }
+  ]
+}
