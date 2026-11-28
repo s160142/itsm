@@ -8,6 +8,7 @@
 FROM python:3.13-slim
 
 RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends tzdata \
     && rm -rf /var/lib/apt/lists/*
 ENV TZ=Europe/Warsaw
@@ -19,7 +20,11 @@ WORKDIR /app
 #   fastapi==0.141.1
 #   uvicorn==0.52.4
 COPY requirements.txt /app/requirements.txt
-RUN pip install --no-cache-dir -r /app/requirements.txt
+RUN pip install --no-cache-dir -r /app/requirements.txt \
+    && python -m pip install --no-cache-dir --upgrade \
+        "msgpack==1.2.3" \
+        "setuptools==78.1.1" \
+        "urllib3==2.8.0"
 
 # The FastAPI application lives under src/svcdesk/.
 COPY src/ /app/src/
