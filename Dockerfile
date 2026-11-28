@@ -22,8 +22,9 @@ WORKDIR /app
 COPY requirements.txt /app/requirements.txt
 RUN pip install --no-cache-dir -r /app/requirements.txt \
     && python -m pip install --no-cache-dir --upgrade \
+        "pip==26.3" \
         "msgpack==1.2.3" \
-        "setuptools==78.1.1" \
+        "setuptools==84.2.1" \
         "urllib3==2.8.0"
 
 # The FastAPI application lives under src/svcdesk/.

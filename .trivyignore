@@ -6,7 +6,5 @@
 #   * directly above it, '#' lines of your own giving the reason, at least 20 characters in total (a blank line
 #     between the reason and the entry breaks the link);
 #   * no ID twice. Every ID here also needs a row in TRIAGE.md (Tool trivy, Decision ignore; P-12).
-# Add justified entries below this header as needed. Example (without the leading "# " on both lines):
-#
-# # pip vendors msgpack 1.1.2 and no pip release ships the fix yet; pip is not called at run time
-# GHSA-6v7p-g79w-8964 exp:2026-12-28
+# Trivy reads setuptools 70.3.0 from pip's embedded BOM; the image installs fixed setuptools 84.2.1.
+CVE-2025-47273 exp:2027-01-15
